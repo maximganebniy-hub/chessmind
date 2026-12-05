@@ -149,8 +149,11 @@ function analyze(){
 }
 function initEngine(){
  try{
-const url='https://cdn.jsdelivr.net/npm/stockfish@18.0.0/bin/stockfish-18-lite-single.js';
-engine=new Worker(url);})));
+const base='https://cdn.jsdelivr.net/npm/stockfish@18.0.0/bin/';
+const wasm=base+'stockfish-18-lite-single.wasm';
+const js=base+'stockfish-18-lite-single.js';
+const code="self.Module={locateFile:(p)=>p.endsWith('.wasm')?'"+wasm+"':p};importScripts('"+js+"');";
+engine=new Worker(URL.createObjectURL(new Blob([code],{type:'text/javascript'})));})));
   engine.onmessage=e=>{
    const line=String(e.data);
    if(line==='uciok'){send('isready')}
