@@ -149,9 +149,8 @@ function analyze(){
 }
 function initEngine(){
  try{
-  const base='https://cdn.jsdelivr.net/npm/stockfish@16.0.0/src/';
-const workerCode="self.Module={locateFile:function(path){return '"+base+"'+path;}};importScripts('"+base+"stockfish-nnue-16-single.js');";
-engine=new Worker(URL.createObjectURL(new Blob([workerCode],{type:'application/javascript'})));
+  const url='https://cdn.jsdelivr.net/npm/stockfish@16.0.0/src/stockfish-nnue-16-single.js';
+engine=new Worker(url);})));
   engine.onmessage=e=>{
    const line=String(e.data);
    if(line==='uciok'){send('isready')}
