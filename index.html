@@ -149,7 +149,7 @@ function analyze(){
 }
 function initEngine(){
  try{
-  const url='https://cdn.jsdelivr.net/npm/stockfish@16.0.0/src/stockfish-nnue-16-single.js';
+const url='https://cdn.jsdelivr.net/npm/stockfish@18.0.0/bin/stockfish-18-lite-single.js';
 engine=new Worker(url);})));
   engine.onmessage=e=>{
    const line=String(e.data);
