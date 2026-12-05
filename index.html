@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101820">
+<title>ChessMind — шахматный ИИ</title>
+<style>
+:root{--bg:#101820;--panel:#192630;--panel2:#223440;--text:#edf3f5;--muted:#9db0ba;--accent:#8bc6a4;--gold:#e4c77b;--light:#e9dfc9;--dark:#76917f;--line:#304550;--red:#d77b7b}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 50% -20%,#29404a 0,var(--bg) 55%);color:var(--text);font:15px/1.45 Inter,system-ui,-apple-system,Segoe UI,sans-serif;min-height:100vh}
+header{height:68px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 max(18px,calc((100vw - 1240px)/2));background:#101820d9;position:sticky;top:0;z-index:5;backdrop-filter:blur(12px)}
+.brand{display:flex;align-items:center;gap:11px;font-weight:800;letter-spacing:.3px}.logo{width:36px;height:36px;border-radius:11px;background:linear-gradient(145deg,#a7d7b6,#477b65);display:grid;place-items:center;color:#10231b;font-size:23px}
+header small{color:var(--muted);font-weight:500}.status-pill{border:1px solid #466452;color:#bce2c6;border-radius:99px;padding:6px 11px;font-size:12px}
+main{max-width:1240px;margin:26px auto;padding:0 18px 40px;display:grid;grid-template-columns:minmax(300px, minmax(0,720px)) minmax(290px,390px);gap:22px}
+.panel{background:linear-gradient(180deg,#1c2b35,#17242d);border:1px solid var(--line);border-radius:18px;box-shadow:0 16px 40px #0003}
+.board-panel{padding:17px}.board-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:13px}.board-head h1{font-size:18px;margin:0}.turn{font-size:12px;color:var(--muted)}
+.board-wrap{width:100%;max-width:680px;margin:auto;position:relative}.board{display:grid;grid-template-columns:repeat(8,1fr);aspect-ratio:1;border:5px solid #354c4a;border-radius:5px;overflow:hidden;box-shadow:0 12px 30px #0005;touch-action:manipulation}
+.square{border:0;padding:0;position:relative;display:grid;place-items:center;cursor:pointer;min-width:0;aspect-ratio:1}.square.light{background:var(--light)}.square.dark{background:var(--dark)}.square.selected:after{content:"";position:absolute;inset:0;background:#f5d85c88}.square.last:before{content:"";position:absolute;inset:0;background:#e8d34b55}.square.legal:after{content:"";position:absolute;width:25%;height:25%;border-radius:50%;background:#244d3b99}.square.capture:after{content:"";position:absolute;inset:5%;border:5px solid #244d3b99;border-radius:50%}
+.piece{font-family:"Segoe UI Symbol","Noto Sans Symbols 2",serif;font-size:clamp(27px,7.1vw,66px);line-height:1;z-index:1;filter:drop-shadow(0 2px 1px #0005);user-select:none}.white-piece{color:#fffdf2;text-shadow:0 1px 2px #24332d,1px 0 #34453c,-1px 0 #34453c}.black-piece{color:#18231f;text-shadow:0 1px 1px #fff8}
+.coord{position:absolute;font:10px system-ui;z-index:2;opacity:.8}.rank{left:4px;top:2px}.file{right:4px;bottom:1px}.light .coord{color:#526b5b}.dark .coord{color:#f1e7d2}
+.board-controls{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}.btn{border:1px solid var(--line);background:var(--panel2);color:var(--text);border-radius:10px;padding:10px 13px;cursor:pointer;font-weight:650}.btn:hover{border-color:#719887}.btn.primary{background:var(--accent);border-color:var(--accent);color:#10251a}.btn:disabled{opacity:.4;cursor:not-allowed}
+.side{display:flex;flex-direction:column;gap:14px}.card{padding:17px}.card h2{font-size:14px;text-transform:uppercase;letter-spacing:.09em;color:#b5c8ce;margin:0 0 13px}.engine-state{display:flex;align-items:center;gap:9px;color:var(--muted);font-size:13px}.dot{width:8px;height:8px;border-radius:50%;background:#d0a95e}.dot.ready{background:#78c49a;box-shadow:0 0 10px #78c49a77}
+.best{display:flex;align-items:center;justify-content:space-between;gap:12px;background:#243640;border-radius:13px;padding:13px;margin:12px 0}.best strong{font-size:25px;color:var(--gold);letter-spacing:.04em}.eval{font-size:22px;font-weight:800;color:var(--accent)}.muted{color:var(--muted);font-size:12px}
+.variations{display:flex;flex-direction:column;gap:8px}.variation{display:grid;grid-template-columns:28px 55px 1fr;align-items:center;gap:8px;font-size:13px;padding:8px 9px;background:#20313a;border-radius:9px}.variation .num{color:var(--muted)}.variation b{color:#e6d39b}.pv{color:#b6c5c9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.moves{max-height:190px;overflow:auto;display:grid;grid-template-columns:36px 1fr 1fr;gap:4px 7px;font-variant-numeric:tabular-nums}.moves span{padding:4px 6px;border-radius:5px}.moves .n{color:var(--muted)}.moves .active{background:#385447;color:#d5f1df}
+.settings{display:grid;grid-template-columns:1fr 1fr;gap:10px}.field label{display:block;color:var(--muted);font-size:12px;margin-bottom:5px}.field select,.field input{width:100%;background:#10202a;border:1px solid var(--line);color:var(--text);padding:9px;border-radius:8px}
+.note{border-left:3px solid var(--gold);padding:8px 11px;color:#bdcbd0;font-size:12px;background:#26343a;border-radius:0 8px 8px 0}
+footer{text-align:center;color:#71858e;font-size:12px;padding:0 20px 25px}
+.toast{min-height:18px;color:#e8c987;font-size:12px;margin-top:8px}
+@media(max-width:850px){main{grid-template-columns:1fr;max-width:720px;margin:14px auto;gap:14px}.side{display:grid;grid-template-columns:1fr 1fr}.side .wide{grid-column:1/-1}header{height:58px}.board-panel{padding:12px}}
+@media(max-width:520px){main{padding:0 9px 25px}.side{display:flex}.board-panel{padding:9px}.piece{font-size:clamp(28px,10vw,52px)}.status-pill{font-size:10px}.brand small{display:none}}
+</style>
+</head>
+<body>
+<header><div class="brand"><div class="logo">♞</div><div>CHESSMIND <small> / ENGINE ANALYSIS</small></div></div><div class="status-pill">● Локальный анализ</div></header>
+<main>
+<section class="panel board-panel">
+ <div class="board-head"><h1>Шахматная доска</h1><div class="turn" id="turnLabel">Ход белых</div></div>
+ <div class="board-wrap"><div class="board" id="board" aria-label="Шахматная доска"></div></div>
+ <div class="board-controls">
+  <button class="btn" id="undo">↶ Назад</button><button class="btn" id="flip">⇅ Перевернуть</button><button class="btn" id="new">＋ Новая партия</button><button class="btn primary" id="analyze">⌕ Анализировать</button>
+ </div><div class="toast" id="toast"></div>
+</section>
+<aside class="side">
+ <section class="panel card wide">
+  <h2>Анализ движка</h2>
+  <div class="engine-state"><span class="dot" id="engineDot"></span><span id="engineStatus">Подключение Stockfish…</span></div>
+  <div class="best"><div><div class="muted">Лучший ход</div><strong id="bestMove">—</strong><div class="muted" id="bestSan">Ожидание анализа позиции</div></div><div style="text-align:right"><div class="muted">Оценка</div><div class="eval" id="evaluation">—</div><div class="muted" id="depth">глубина —</div></div></div>
+  <h2>Главные варианты</h2><div class="variations" id="variations"><div class="muted">Сделайте ход или нажмите «Анализировать».</div></div>
+ </section>
+ <section class="panel card">
+  <h2>История партии</h2><div class="moves" id="moves"><span class="muted">Партия ещё не началась</span></div>
+ </section>
+ <section class="panel card">
+  <h2>Параметры анализа</h2>
+  <div class="settings">
+   <div class="field"><label for="depthSelect">Глубина</label><select id="depthSelect"><option value="12">12 — быстро</option><option value="16" selected>16 — обычно</option><option value="20">20 — глубоко</option><option value="24">24 — очень глубоко</option></select></div>
+   <div class="field"><label for="linesSelect">Варианты</label><select id="linesSelect"><option>1</option><option selected>3</option><option>5</option></select></div>
+   <div class="field"><label for="sideSelect">Играю за</label><select id="sideSelect"><option value="w" selected>Белых</option><option value="b">Чёрных</option></select></div>
+   <div class="field"><label for="timeSelect">Автоанализ</label><select id="timeSelect"><option value="off">Выключен</option><option value="on" selected>После каждого хода</option></select></div>
+  </div>
+ </section>
+ <section class="panel card wide">
+  <h2>Как пользоваться</h2>
+  <div class="note">Передвигайте фигуры на доске после каждого хода соперника. Движок рассчитает лучшие продолжения для текущей позиции. Для анализа используйте кнопку «Анализировать».</div>
+  <p class="muted">Вычисления выполняются в браузере на вашем устройстве. Сервер для анализа не используется. При первом запуске потребуется интернет для загрузки Stockfish.</p>
+ </section>
+</aside>
+</main>
+<footer>ChessMind • Бесплатная браузерная версия • Stockfish запускается на вашем устройстве</footer>
+<script type="module">
+import { Chess } from 'https://esm.sh/chess.js@1.0.0';
+
+const $ = id => document.getElementById(id);
+const chess = new Chess();
+const files = 'abcdefgh';
+const glyphs = {wk:'♔',wq:'♕',wr:'♖',wb:'♗',wn:'♘',wp:'♙',bk:'♚',bq:'♛',br:'♜',bb:'♝',bn:'♞',bp:'♟'};
+let selected=null, legal=[], flipped=false, lastMove=null, engine=null, engineReady=false, currentSearch=0, latestLines=[];
+const board=$('board');
+function squareName(file,rank){return files[file]+rank}
+function render(){
+ const rows=flipped?[8,7,6,5,4,3,2,1]:[1,2,3,4,5,6,7,8];
+ const cols=flipped?[7,6,5,4,3,2,1,0]:[0,1,2,3,4,5,6,7];
+ board.innerHTML='';
+ for(const rank of rows) for(const file of cols){
+  const sq=squareName(file,rank), piece=chess.get(sq), el=document.createElement('button');
+  el.className='square '+((file+rank)%2===0?'light':'dark');
+  if(selected===sq)el.classList.add('selected');
+  if(lastMove&&(lastMove.from===sq||lastMove.to===sq))el.classList.add('last');
+  const moves=legal.filter(m=>m.from===selected);
+  if(moves.some(m=>m.to===sq))el.classList.add(piece?'capture':'legal');
+  el.dataset.square=sq; el.setAttribute('aria-label',sq);
+  if(piece){const span=document.createElement('span');span.className='piece '+(piece.color==='w'?'white-piece':'black-piece');span.textContent=glyphs[piece.color+piece.type];el.append(span)}
+  if(file===cols[0]){const c=document.createElement('span');c.className='coord rank';c.textContent=rank;el.append(c)}
+  if(rank===rows[7]){const c=document.createElement('span');c.className='coord file';c.textContent=files[file];el.append(c)}
+  el.addEventListener('click',()=>onSquare(sq)); board.append(el);
+ }
+ $('turnLabel').textContent=chess.isGameOver()?(chess.isCheckmate()?'Мат':chess.isDraw()?'Ничья':'Партия завершена'):(chess.turn()==='w'?'Ход белых':'Ход чёрных');
+ renderMoves();
+}
+function renderMoves(){
+ const hist=chess.history(); const root=$('moves');root.innerHTML='';
+ if(!hist.length){root.innerHTML='<span class="muted">Партия ещё не началась</span>';return}
+ for(let i=0;i<hist.length;i+=2){const n=document.createElement('span');n.className='n';n.textContent=(i/2+1)+'.';const w=document.createElement('span');w.textContent=hist[i]||'';const b=document.createElement('span');b.textContent=hist[i+1]||'';root.append(n,w,b)}
+ root.scrollTop=root.scrollHeight;
+}
+function onSquare(sq){
+ if(chess.isGameOver())return;
+ const piece=chess.get(sq);
+ if(selected){
+  const move=legal.find(m=>m.from===selected&&m.to===sq);
+  if(move){let result;try{result=chess.move({from:selected,to:sq,promotion:'q'})}catch(e){}
+   if(result){lastMove={from:result.from,to:result.to};selected=null;legal=[];render();$('toast').textContent='Ход '+result.san; if($('timeSelect').value==='on')analyze();return}
+  }
+ }
+ if(piece&&piece.color===chess.turn()){selected=sq;legal=chess.moves({square:sq,verbose:true})}
+ else {selected=null;legal=[]}
+ render();
+}
+function setStatus(text,ready=engineReady){$('engineStatus').textContent=text;$('engineDot').classList.toggle('ready',ready)}
+function parseInfo(line){
+ const depth=+(line.match(/\bdepth (\d+)/)||[])[1]||0;
+ const multipv=+(line.match(/\bmultipv (\d+)/)||[])[1]||1;
+ const cpMatch=line.match(/\bscore cp (-?\d+)/), mateMatch=line.match(/\bscore mate (-?\d+)/);
+ let score=cpMatch?(+cpMatch[1]/100):(mateMatch?('M'+mateMatch[1]):null);
+ const pv=(line.match(/\bpv (.+)$/)||[])[1]||'';
+ if(score!==null){latestLines[multipv-1]={depth,score,pv};if(multipv===1){$('evaluation').textContent=typeof score==='number'?((score>=0?'+':'')+score.toFixed(2))+'':score;$('depth').textContent='глубина '+depth}}
+ renderLines();
+}
+function renderLines(){
+ const box=$('variations');box.innerHTML='';
+ latestLines.filter(Boolean).forEach((v,i)=>{
+  const row=document.createElement('div');row.className='variation';
+  const n=document.createElement('span');n.className='num';n.textContent='#'+(i+1);
+  const s=document.createElement('b');s.textContent=typeof v.score==='number'?((v.score>=0?'+':'')+v.score.toFixed(2)):v.score;
+  const p=document.createElement('span');p.className='pv';p.textContent=v.pv||'—';
+  row.append(n,s,p);box.append(row);
+ });
+}
+function send(cmd){if(engine)engine.postMessage(cmd)}
+function stopSearch(){currentSearch++;if(engine)send('stop')}
+function analyze(){
+ if(!engineReady){$('toast').textContent='Движок ещё загружается. Подождите немного.';return}
+ stopSearch();latestLines=[];renderLines();$('bestMove').textContent='…';$('bestSan').textContent='Расчёт вариантов';$('evaluation').textContent='…';
+ const id=currentSearch, fen=chess.fen(), depth=+$('depthSelect').value, lines=+$('linesSelect').value;
+ send('ucinewgame');send('setoption name MultiPV value '+lines);send('position fen '+fen);send('go depth '+depth);
+ setStatus('Анализ позиции…',true);
+ $('toast').textContent='Stockfish анализирует позицию. Глубокий анализ может занять время.';
+}
+function initEngine(){
+ try{
+  const url='https://cdn.jsdelivr.net/npm/stockfish@16.0.0/stockfish.js';
+  engine=new Worker(url);
+  engine.onmessage=e=>{
+   const line=String(e.data);
+   if(line==='uciok'){send('isready')}
+   if(line==='readyok'){engineReady=true;setStatus('Stockfish 16 готов',true);$('toast').textContent='Движок готов. Можно анализировать позицию.'}
+   if(line.startsWith('info')&&line.includes(' pv '))parseInfo(line);
+   if(line.startsWith('bestmove')){
+    const uci=line.split(/\s+/)[1];
+    if(uci&&uci!=='(none)'){
+     const from=uci.slice(0,2),to=uci.slice(2,4),promotion=uci[4]||'';
+     $('bestMove').textContent=from+' → '+to+(promotion?'='+promotion.toUpperCase():'');
+     try{const copy=new Chess(chess.fen());const m=copy.move({from,to,promotion:promotion||'q'});$('bestSan').textContent=m?'Ход: '+m.san:'Лучший ход движка'}catch(e){$('bestSan').textContent='Лучший ход движка'}
+    }else{$('bestMove').textContent='—';$('bestSan').textContent='Нет доступных ходов'}
+    setStatus('Stockfish 16 готов',true);$('toast').textContent='Анализ завершён.';
+   }
+  };
+  engine.onerror=()=>{setStatus('Не удалось загрузить движок',false);$('toast').textContent='Проверьте интернет или откройте сайт через HTTPS. Можно попробовать перезагрузить страницу.'};
+  send('uci');
+ }catch(e){setStatus('Ошибка запуска движка',false)}
+}
+$('undo').onclick=()=>{stopSearch();const m=chess.undo();if(m){lastMove=null;const h=chess.history({verbose:true});if(h.length)lastMove={from:h[h.length-1].from,to:h[h.length-1].to};selected=null;legal=[];render();$('toast').textContent='Последний ход отменён.';if($('timeSelect').value==='on')analyze()}};
+$('new').onclick=()=>{stopSearch();chess.reset();selected=null;legal=[];lastMove=null;render();$('bestMove').textContent='—';$('bestSan').textContent='Ожидание анализа позиции';$('evaluation').textContent='—';$('depth').textContent='глубина —';latestLines=[];renderLines();$('toast').textContent='Новая партия.'};
+$('flip').onclick=()=>{flipped=!flipped;render()};
+$('analyze').onclick=analyze;
+render();initEngine();
+</script>
+</body></html>
